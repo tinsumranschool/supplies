@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>สร้างเอกสารจัดซื้อจัดจ้าง</title>
-<!-- เปลี่ยน CDN เป็น jsdelivr เพื่อความเสถียร -->
-<script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.4/dist/pizzip.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.37.2/build/docxtemplater.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+<!-- เปลี่ยนมาใช้ CDN ของ cdnjs เพื่อความเสถียรสูงสุด -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pizzip/3.1.4/pizzip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/docxtemplater/3.37.2/docxtemplater.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
 
 <style>
   :root { --primary:#1e3a8a; --accent:#2563eb; --bg:#f1f5f9; --card:#fff; --border:#cbd5e1; --text:#1e293b; --muted:#64748b; }
@@ -42,6 +42,7 @@
   .btn-sec { background:#475569; color:#fff; font-size:14px; padding:8px 12px; }
   .btn-go { background:var(--primary); color:#fff; font-size:18px; padding:14px; width:100%; }
   .btn-go:hover { background:#1e40af; }
+  .btn-open { background:#2563eb; color:#fff; font-size:13px; padding:5px 12px; }
   .btn:disabled { opacity:.6; cursor:wait; }
   .bar { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:12px; }
   .bar > div { flex:1 1 220px; }
@@ -52,6 +53,8 @@
   .msg.err { display:block; background:#fef2f2; border:1px solid #f87171; color:#991b1b; }
   .msg.ok  { display:block; background:#f0fdf4; border:1px solid #86efac; color:#166534; }
   .msg.warn{ display:block; background:#fffbeb; border:1px solid #fcd34d; color:#92400e; }
+  .found { display:flex; gap:10px; align-items:center; justify-content:space-between; border:1px solid var(--border); border-radius:8px; padding:8px 12px; margin-top:8px; background:#fafcff; }
+  .found .t { font-size:14px; } .found .t small { color:var(--muted); }
   .pill { display:inline-block; background:#eff6ff; color:#1e40af; border-radius:99px; padding:1px 10px; font-size:13px; font-weight:400; }
   .row-actions { display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;}
 </style>
@@ -74,13 +77,13 @@
   </div>
 
   <div class="card">
-    <h2>📂 เรียกดูเอกสารเดิม</h2>
+    <h2>📂 เรียกดูเอกสารเดิม / แก้ไข</h2>
     <div class="bar">
-      <div><label>เลขที่ใบสั่ง / เลขคำสั่ง / เลขบันทึก</label><input id="sq" placeholder="เช่น 13"></div>
-      <div style="flex:0 0 140px"><label>ปีงบประมาณ</label><input id="sfy" inputmode="numeric" placeholder="เช่น 2570"></div>
+      <div><label>เลขที่ใบสั่ง / เลขคำสั่ง / เลขบันทึก</label><input id="sq" placeholder="เช่น 7"></div>
+      <div style="flex:0 0 140px"><label>ปีงบประมาณ</label><input id="sfy" inputmode="numeric" placeholder="เช่น 2590"></div>
       <div class="fit"><button type="button" class="btn btn-sec" id="sgo">🔍 ค้นหา</button></div>
     </div>
-    <div id="sresults"><div class="hint">กดค้นหาโดยไม่ใส่เลข เพื่อดูงานที่ทำล่าสุด</div></div>
+    <div id="sresults"><div class="hint">กดค้นหาเพื่อดูรายการงานที่เคยบันทึกไว้</div></div>
   </div>
 
   <div class="card">
@@ -105,7 +108,6 @@
     </div>
   </div>
 
-  <!-- ปรับแก้ไขส่วนที่ 4 ตามสั่ง -->
   <div class="card">
     <h2>4. เลขที่คำสั่ง / บันทึกข้อความ / ใบสั่ง <span class="pill">กรอกเฉพาะตัวเลข</span></h2>
     
@@ -247,7 +249,7 @@ function calculateTotals() {
 
 function collectData() {
     const docData = {
-        _id: currentDocId, // ส่ง ID เดิมไปเพื่อบอกว่าเป็นการ Update
+        _id: currentDocId,
         actions: $('actions').value, fiscal_year: $('fiscal_year').value, doc_date_thai: $('doc_date').value,
         project_name: $('project_name').value, plan: $('plan').value, school: $('school').value,
         rec_no_1: $('rec_no_1').value, rec_no_2: $('rec_no_2').value, rec_no_3: $('rec_no_3').value,
@@ -295,7 +297,94 @@ $('autoRecNo').onclick = async () => {
 };
 
 // ==========================================
-// ระบบบันทึกข้อมูล (ป้องกันการสร้าง Row ซ้ำ)
+// ระบบค้นหาและดึงข้อมูลเก่า
+// ==========================================
+$('sgo').onclick = async () => {
+    const q = $('sq').value;
+    const fy = $('sfy').value;
+    const container = $('sresults');
+    
+    container.innerHTML = '<div class="hint">⏳ กำลังค้นหา...</div>';
+    const res = await api('search_docs', { q, fiscal_year: fy });
+    
+    if (res.ok) {
+        if (res.data.length === 0) {
+            container.innerHTML = '<div class="hint" style="color:#ef4444;">ไม่พบข้อมูลที่ค้นหา</div>';
+            return;
+        }
+        container.innerHTML = '';
+        res.data.forEach(m => {
+            const div = document.createElement('div');
+            div.className = 'found';
+            div.innerHTML = `
+                <div class="t">
+                    <b>${m.type === 'hire' ? 'จ้าง' : 'ซื้อ'} เลขที่: ${m.order_no || m.command_no_1 || m.command_no_2 || '-'}</b> | โครงการ: ${m.project_name} | ปี: ${m.fiscal_year} <br>
+                    <small>ร้านค้า: ${m.vendor_name} | ยอดรวม: ${m.total} บาท | บันทึกเมื่อ: ${new Date(m.saved_at).toLocaleString('th-TH')}</small>
+                </div>
+                <button type="button" class="btn btn-open" onclick="openDoc('${m.id}')">เปิด</button>
+            `;
+            container.appendChild(div);
+        });
+    } else {
+        container.innerHTML = '<div class="hint" style="color:#ef4444;">เกิดข้อผิดพลาดในการค้นหา</div>';
+    }
+};
+
+// ฟังก์ชันดึงข้อมูลมาใส่ฟอร์ม
+window.openDoc = async (id) => {
+    hideMsg();
+    const res = await api('get_doc', { id });
+    if (res.ok && res.data) {
+        const d = res.data;
+        currentDocId = d._id || d.id || id; // จำ ID เดิมไว้เพื่ออัปเดต
+        
+        // เติมข้อมูลลงฟอร์ม
+        $('actions').value = d.actions || 'buy';
+        $('fiscal_year').value = d.fiscal_year || '';
+        $('doc_date').value = d.doc_date_thai || '';
+        $('project_name').value = d.project_name || '';
+        $('plan').value = d.plan || '';
+        $('school').value = d.school || '';
+        
+        $('rec_no_1').value = d.rec_no_1 || ''; $('rec_no_2').value = d.rec_no_2 || '';
+        $('rec_no_3').value = d.rec_no_3 || ''; $('rec_no_4').value = d.rec_no_4 || '';
+        $('rec_no_5').value = d.rec_no_5 || ''; $('rec_no_6').value = d.rec_no_6 || '';
+        
+        $('command_no_1').value = d.command_no_1 || ''; $('command_no_2').value = d.command_no_2 || '';
+        $('order_no').value = d.order_no || '';
+
+        $('preparer').value = d.preparer_name || ''; $('officer').value = d.officer_name || '';
+        $('head_officer').value = d.head_officer_name || ''; $('director').value = d.director_name || '';
+
+        if (d.committees && d.committees.length >= 3) {
+            $('com1_name').value = d.committees[0].name || ''; $('com1_position').value = d.committees[0].position || '';
+            $('com2_name').value = d.committees[1].name || ''; $('com2_position').value = d.committees[1].position || '';
+            $('com3_name').value = d.committees[2].name || ''; $('com3_position').value = d.committees[2].position || '';
+        }
+
+        if (d.vendor) {
+            $('v_name').value = d.vendor.name || '';
+            $('v_signatory').value = d.vendor.signatory || '';
+            $('v_address').value = d.vendor.address || '';
+        }
+
+        // เคลียร์รายการสินค้าเก่า แล้วโหลดใหม่
+        $('itemsBody').innerHTML = '';
+        if (d.items && d.items.length > 0) {
+            d.items.forEach(it => addItemRow(it));
+        } else {
+            addItemRow();
+        }
+        
+        showMsg('ok', 'เปิดเอกสารเรียบร้อยแล้ว');
+        window.scrollTo({ top: 0, behavior: 'smooth' }); // เลื่อนขึ้นไปด้านบน
+    } else {
+        showMsg('err', 'ไม่สามารถโหลดข้อมูลเอกสารได้');
+    }
+};
+
+// ==========================================
+// ระบบบันทึกข้อมูล (อัปเดตไม่ให้ซ้ำ)
 // ==========================================
 $('saveJob').onclick = async () => {
     const docData = collectData();
@@ -350,8 +439,11 @@ $('go').onclick = async () => {
     }
 };
 
-// เพิ่ม/แก้ไข ปุ่มเริ่มต้น
+// ==========================================
+// ผูกปุ่มเริ่มต้นอื่นๆ
+// ==========================================
 $('addItem').onclick = () => addItemRow();
+
 $('profileSave').onclick = async () => {
     const profile = {
         school: $('school').value, school_phone: $('school_phone').value, school_address: $('school_address').value,
@@ -363,6 +455,7 @@ $('profileSave').onclick = async () => {
     const res = await api('save_profile', { profile });
     if(res.ok) showMsg('ok', 'บันทึกข้อมูลโรงเรียน เรียบร้อยแล้ว');
 };
+
 $('vendorSave').onclick = async () => {
     const vendor = {
         name: $('v_name').value, signatory: $('v_signatory').value, address: $('v_address').value, phone: $('v_phone').value, tax_id: $('v_tax_id').value, bank_name: $('v_bank_name').value,
@@ -372,6 +465,7 @@ $('vendorSave').onclick = async () => {
     const res = await api('save_vendor', { vendor });
     if(res.ok) { showMsg('ok', 'บันทึกร้านค้าแล้ว'); loadInitialData(); }
 };
+
 $('vendorPick').onchange = (e) => {
     const v = vendorsList.find(x => x.name === e.target.value);
     if(v) {
@@ -381,9 +475,7 @@ $('vendorPick').onchange = (e) => {
     }
 };
 
-// ==========================================
 // โหลดข้อมูลเริ่มต้น
-// ==========================================
 window.onload = () => {
     $('doc_date').value = new Date().toISOString().split('T')[0];
     addItemRow();
