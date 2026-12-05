@@ -183,11 +183,11 @@
 </div>
 
 <!-- ========================================== -->
-<!-- โหลดไลบรารีไว้ด้านล่างสุด เพื่อให้หน้าเว็บโหลดเสร็จก่อน -->
+<!-- โหลดไลบรารี (เปลี่ยนมาใช้ jsdelivr ซึ่งเสถียรกว่าสำหรับเน็ตโรงเรียน) -->
 <!-- ========================================== -->
-<script src="https://unpkg.com/pizzip@3.1.4/dist/pizzip.min.js"></script>
-<script src="https://unpkg.com/docxtemplater@3.37.2/build/docxtemplater.js"></script>
-<script src="https://unpkg.com/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.4/dist/pizzip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.37.2/build/docxtemplater.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
 
 <script>
 const DB_URL = "https://script.google.com/macros/s/AKfycbxNCLC4Z2dJBM8sj1ffUO4aM_w8n2fCRffp3fb5l5WilK9eJHxWRK-xj2PJ4iSuJQof/exec";
@@ -249,22 +249,52 @@ function calculateTotals() {
     $('totalText').textContent = ThaiBahtText(total);
 }
 
+/* ============================================================
+ *  แก้ไข: เก็บฟิลด์ให้ครบตามที่ฟอร์มมี (เดิมขาด school_phone,
+ *  school_address, v_phone, v_tax_id, v_bank_* ทำให้ docxtemplater
+ *  error เมื่อแม่แบบอ้างถึงฟิลด์ที่ไม่มีค่า)
+ * ============================================================ */
 function collectData() {
     const docData = {
         _id: currentDocId,
-        actions: $('actions').value, fiscal_year: $('fiscal_year').value, doc_date_thai: $('doc_date').value,
-        project_name: $('project_name').value, plan: $('plan').value, school: $('school').value,
+        actions: $('actions').value,
+        fiscal_year: $('fiscal_year').value,
+        doc_date_thai: $('doc_date').value,
+        project_name: $('project_name').value,
+        plan: $('plan').value,
+        school: $('school').value,
+        school_phone: $('school_phone').value,
+        school_address: $('school_address').value,
+        // ฟิลด์ที่ฟอร์มเวอร์ชันนี้ไม่มี แต่แม่แบบอาจอ้างถึง - ส่งค่าว่างไปก่อน
+        school_location: '',
+        due_date: '',
         rec_no_1: $('rec_no_1').value, rec_no_2: $('rec_no_2').value, rec_no_3: $('rec_no_3').value,
         rec_no_4: $('rec_no_4').value, rec_no_5: $('rec_no_5').value, rec_no_6: $('rec_no_6').value,
-        command_no_1: $('command_no_1').value, command_no_2: $('command_no_2').value, order_no: $('order_no').value,
-        preparer_name: $('preparer').value, officer_name: $('officer').value, head_officer_name: $('head_officer').value, director_name: $('director').value,
+        command_no_1: $('command_no_1').value, command_no_2: $('command_no_2').value,
+        order_no: $('order_no').value,
+        preparer_name: $('preparer').value,
+        officer_name: $('officer').value,
+        head_officer_name: $('head_officer').value,
+        director_name: $('director').value,
         committees: [
             { name: $('com1_name').value, position: $('com1_position').value },
             { name: $('com2_name').value, position: $('com2_position').value },
             { name: $('com3_name').value, position: $('com3_position').value }
         ],
-        vendor: { name: $('v_name').value, signatory: $('v_signatory').value, address: $('v_address').value },
-        items: [], total: $('totalNum').textContent, total_text: $('totalText').textContent
+        vendor: {
+            name: $('v_name').value,
+            signatory: $('v_signatory').value,
+            address: $('v_address').value,
+            phone: $('v_phone').value,
+            tax_id: $('v_tax_id').value,
+            bank_name: $('v_bank_name').value,
+            bank_branch: $('v_bank_branch').value,
+            bank_account: $('v_bank_account').value,
+            bank_holder: $('v_bank_holder').value
+        },
+        items: [],
+        total: $('totalNum').textContent,
+        total_text: $('totalText').textContent
     };
     document.querySelectorAll('#itemsBody tr').forEach((tr, i) => {
         docData.items.push({
@@ -345,6 +375,8 @@ window.openDoc = async (id) => {
         $('project_name').value = d.project_name || '';
         $('plan').value = d.plan || '';
         $('school').value = d.school || '';
+        if ($('school_phone')) $('school_phone').value = d.school_phone || '';
+        if ($('school_address')) $('school_address').value = d.school_address || '';
         
         $('rec_no_1').value = d.rec_no_1 || ''; $('rec_no_2').value = d.rec_no_2 || '';
         $('rec_no_3').value = d.rec_no_3 || ''; $('rec_no_4').value = d.rec_no_4 || '';
@@ -366,6 +398,12 @@ window.openDoc = async (id) => {
             $('v_name').value = d.vendor.name || '';
             $('v_signatory').value = d.vendor.signatory || '';
             $('v_address').value = d.vendor.address || '';
+            if ($('v_phone')) $('v_phone').value = d.vendor.phone || '';
+            if ($('v_tax_id')) $('v_tax_id').value = d.vendor.tax_id || '';
+            if ($('v_bank_name')) $('v_bank_name').value = d.vendor.bank_name || '';
+            if ($('v_bank_branch')) $('v_bank_branch').value = d.vendor.bank_branch || '';
+            if ($('v_bank_account')) $('v_bank_account').value = d.vendor.bank_account || '';
+            if ($('v_bank_holder')) $('v_bank_holder').value = d.vendor.bank_holder || '';
         }
 
         $('itemsBody').innerHTML = '';
@@ -403,7 +441,7 @@ $('saveJob').onclick = async () => {
 };
 
 // ==========================================
-// สร้างไฟล์ Word
+// สร้างไฟล์ Word (แก้ไข: nullGetter + arraybuffer + error ละเอียด)
 // ==========================================
 $('templateFile').onchange = (e) => {
     const file = e.target.files[0]; if (!file) return;
@@ -426,16 +464,35 @@ $('go').onclick = async () => {
 
     try {
         const docData = collectData();
+
+        // สร้าง zip + docxtemplater (ใช้ API เดียวกับเวอร์ชันเดิมที่ทำงานได้)
         const zip = new window.PizZip(templateFileBuffer);
-        const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
+        const doc = new window.docxtemplater(zip, {
+            paragraphLoop: true,
+            linebreaks: true,
+            // สำคัญ: ตัวแปรที่ไม่มีค่าในข้อมูล ให้ render เป็นค่าว่าง (ไม่ throw)
+            nullGetter: () => ''
+        });
         doc.render(docData);
 
-        const out = doc.getZip().generate({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-        saveAs(out, `เอกสาร_${docData.order_no || docData.project_name}.docx`);
+        // สร้าง Blob ผ่าน arraybuffer (ทนกว่า type:"blob" ตรง ๆ)
+        const out = doc.getZip().generate({ type: "arraybuffer" });
+        const blob = new Blob([out], {
+            type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        });
+        const fname = `เอกสาร_${(docData.order_no || docData.project_name || 'ใหม่').toString().replace(/[\\/:*?"<>|]/g, '_')}.docx`;
+        saveAs(blob, fname);
         showMsg('ok', 'สร้างไฟล์ Word สำเร็จ!');
     } catch (error) {
-        console.error(error);
-        showMsg('err', 'เกิดข้อผิดพลาด: ' + error.message);
+        console.error('Generate error:', error);
+        let msg = (error && error.message) ? error.message : String(error);
+        // docxtemplater รวม error หลายรายการไว้ใน error.properties.errors
+        if (error && error.properties && Array.isArray(error.properties.errors) && error.properties.errors.length) {
+            msg = error.properties.errors.map(e =>
+                (e && (e.message || (e.properties && e.properties.explanation) || (e.properties && e.properties.id))) || 'ไม่ทราบสาเหตุ'
+            ).join('\n');
+        }
+        showMsg('err', 'เกิดข้อผิดพลาด: ' + msg);
     } finally {
         $('go').disabled = false;
         $('go').textContent = '🚀 สร้างและดาวน์โหลดไฟล์ Word';
