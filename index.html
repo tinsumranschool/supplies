@@ -4,11 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>สร้างเอกสารจัดซื้อจัดจ้าง</title>
-<!-- เปลี่ยนมาใช้ CDN ของ cdnjs เพื่อความเสถียรสูงสุด -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pizzip/3.1.4/pizzip.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/docxtemplater/3.37.2/docxtemplater.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
-
 <style>
   :root { --primary:#1e3a8a; --accent:#2563eb; --bg:#f1f5f9; --card:#fff; --border:#cbd5e1; --text:#1e293b; --muted:#64748b; }
   * { box-sizing:border-box; }
@@ -187,12 +182,19 @@
   </div>
 </div>
 
+<!-- ========================================== -->
+<!-- โหลดไลบรารีไว้ด้านล่างสุด เพื่อให้หน้าเว็บโหลดเสร็จก่อน -->
+<!-- ========================================== -->
+<script src="https://unpkg.com/pizzip@3.1.4/dist/pizzip.min.js"></script>
+<script src="https://unpkg.com/docxtemplater@3.37.2/build/docxtemplater.js"></script>
+<script src="https://unpkg.com/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+
 <script>
 const DB_URL = "https://script.google.com/macros/s/AKfycbxNCLC4Z2dJBM8sj1ffUO4aM_w8n2fCRffp3fb5l5WilK9eJHxWRK-xj2PJ4iSuJQof/exec";
 const DB_KEY = "banthinsamran";
 
 let templateFileBuffer = null;
-let currentDocId = ""; // ใช้จำว่านี่คือการแก้ไขงานเดิมหรือไม่
+let currentDocId = "";
 let vendorsList = [];
 
 const $ = id => document.getElementById(id);
@@ -283,7 +285,7 @@ $('autoRecNo').onclick = async () => {
     
     const res = await api('get_latest_rec_nos');
     if(res.ok) {
-        let nextNum = res.data + 1; // ถ้าไม่มีข้อมูลเลยจะเริ่มที่ 1
+        let nextNum = res.data + 1;
         for(let i=1; i<=6; i++) {
             $('rec_no_' + i).value = nextNum++;
         }
@@ -330,15 +332,13 @@ $('sgo').onclick = async () => {
     }
 };
 
-// ฟังก์ชันดึงข้อมูลมาใส่ฟอร์ม
 window.openDoc = async (id) => {
     hideMsg();
     const res = await api('get_doc', { id });
     if (res.ok && res.data) {
         const d = res.data;
-        currentDocId = d._id || d.id || id; // จำ ID เดิมไว้เพื่ออัปเดต
+        currentDocId = d._id || d.id || id;
         
-        // เติมข้อมูลลงฟอร์ม
         $('actions').value = d.actions || 'buy';
         $('fiscal_year').value = d.fiscal_year || '';
         $('doc_date').value = d.doc_date_thai || '';
@@ -368,7 +368,6 @@ window.openDoc = async (id) => {
             $('v_address').value = d.vendor.address || '';
         }
 
-        // เคลียร์รายการสินค้าเก่า แล้วโหลดใหม่
         $('itemsBody').innerHTML = '';
         if (d.items && d.items.length > 0) {
             d.items.forEach(it => addItemRow(it));
@@ -377,14 +376,14 @@ window.openDoc = async (id) => {
         }
         
         showMsg('ok', 'เปิดเอกสารเรียบร้อยแล้ว');
-        window.scrollTo({ top: 0, behavior: 'smooth' }); // เลื่อนขึ้นไปด้านบน
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
         showMsg('err', 'ไม่สามารถโหลดข้อมูลเอกสารได้');
     }
 };
 
 // ==========================================
-// ระบบบันทึกข้อมูล (อัปเดตไม่ให้ซ้ำ)
+// ระบบบันทึกข้อมูล
 // ==========================================
 $('saveJob').onclick = async () => {
     const docData = collectData();
@@ -396,7 +395,7 @@ $('saveJob').onclick = async () => {
     const res = await api('save_doc', { doc: docData });
     if(res.ok) {
         showMsg('ok', res.data.updated ? 'อัปเดตข้อมูลเดิมเรียบร้อยแล้ว!' : 'บันทึกงานใหม่เรียบร้อยแล้ว!');
-        currentDocId = res.data.id; // จำ ID ไว้เพื่อไม่ให้สร้าง Row ใหม่ถ้ากดซ้ำ
+        currentDocId = res.data.id;
     }
     
     $('saveJob').disabled = false;
@@ -415,7 +414,11 @@ $('templateFile').onchange = (e) => {
 
 $('go').onclick = async () => {
     if (!templateFileBuffer) return showMsg('err', 'กรุณาเลือกไฟล์แม่แบบ all_in_one_v4.docx ก่อน');
-    if (typeof window.PizZip === 'undefined') return showMsg('err', 'ระบบยังโหลดไลบรารีไม่เสร็จสมบูรณ์ กรุณารอสักครู่แล้วกดใหม่');
+    
+    // ตรวจสอบไลบรารี
+    if (typeof window.PizZip === 'undefined' || typeof window.docxtemplater === 'undefined') {
+        return showMsg('err', 'ระบบยังโหลดไลบรารีไม่เสร็จสมบูรณ์\n\nสาเหตุอาจเกิดจาก:\n1. เน็ตช้า กรุณารอ 5 วินาทีแล้วกดใหม่\n2. อินเทอร์เน็ตโรงเรียนบล็อกเว็บ CDN (ลองเปลี่ยนไปใช้เน็ตมือถือดูครับ)');
+    }
     
     $('go').disabled = true;
     $('go').textContent = '⏳ กำลังสร้างไฟล์...';
