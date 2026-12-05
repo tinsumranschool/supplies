@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>สร้างเอกสารจัดซื้อจัดจ้าง</title>
 <!-- ไลบรารีสำหรับสร้างไฟล์ Word -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pizzip/3.1.4/pizzip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/docxtemplater/3.37.2/docxtemplater.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
@@ -13,8 +12,7 @@
 <style>
   :root { --primary:#1e3a8a; --accent:#2563eb; --bg:#f1f5f9; --card:#fff; --border:#cbd5e1; --text:#1e293b; --muted:#64748b; }
   * { box-sizing:border-box; }
-  body { margin:0; padding:20px; background:var(--bg); color:var(--text); line-height:1.5;
-         font-family:'Sarabun','Noto Sans Thai','Thonburi','Tahoma',sans-serif; }
+  body { margin:0; padding:20px; background:var(--bg); color:var(--text); line-height:1.5; font-family:'Sarabun','Noto Sans Thai','Thonburi','Tahoma',sans-serif; }
   .wrap { max-width:1000px; margin:0 auto; }
   .head { background:linear-gradient(135deg,#1e3a8a,#2563eb); color:#fff; padding:22px 28px; border-radius:12px; margin-bottom:20px; }
   .head h1 { margin:0 0 4px; font-size:23px; }
@@ -42,7 +40,6 @@
   .btn-add { background:#059669; color:#fff; margin-top:10px; }
   .btn-del { background:#ef4444; color:#fff; padding:5px 10px; font-size:13px; }
   .btn-sec { background:#475569; color:#fff; font-size:14px; padding:8px 12px; }
-  .btn-open { background:#2563eb; color:#fff; font-size:13px; padding:5px 12px; }
   .btn-go { background:var(--primary); color:#fff; font-size:18px; padding:14px; width:100%; }
   .btn-go:hover { background:#1e40af; }
   .btn:disabled { opacity:.6; cursor:wait; }
@@ -55,8 +52,6 @@
   .msg.err { display:block; background:#fef2f2; border:1px solid #f87171; color:#991b1b; }
   .msg.ok  { display:block; background:#f0fdf4; border:1px solid #86efac; color:#166534; }
   .msg.warn{ display:block; background:#fffbeb; border:1px solid #fcd34d; color:#92400e; }
-  .found { display:flex; gap:10px; align-items:center; justify-content:space-between; border:1px solid var(--border); border-radius:8px; padding:8px 12px; margin-top:8px; background:#fafcff; }
-  .found .t { font-size:14px; } .found .t small { color:var(--muted); }
   .pill { display:inline-block; background:#eff6ff; color:#1e40af; border-radius:99px; padding:1px 10px; font-size:13px; font-weight:400; }
 </style>
 </head>
@@ -92,11 +87,10 @@
     <div class="grid">
       <div><label>ประเภท</label>
         <select id="actions"><option value="buy">ซื้อ (จัดซื้อ / ผู้ขาย / ใบสั่งซื้อ)</option><option value="hire">จ้าง (จัดจ้าง / ผู้รับจ้าง / ใบสั่งจ้าง)</option></select>
-        <div class="hint" id="penaltyHint"></div></div>
+      </div>
       <div><label>ปีงบประมาณ (พ.ศ.)</label><input id="fiscal_year" inputmode="numeric"></div>
       <div><label>วันที่เอกสาร</label><input type="date" id="doc_date"></div>
-      <div><label>วันที่ส่งมอบ</label><input type="date" id="due_date"><div class="hint">ใส่ให้เองเป็นวันที่เอกสาร + 3 วัน แก้ได้</div></div>
-      <div class="full"><label>ชื่อโครงการ / กิจกรรม <small>(ใช้เป็นชื่อ "ตารางแนบ ๑" ด้วย)</small></label><input id="project_name"></div>
+      <div class="full"><label>ชื่อโครงการ / กิจกรรม</label><input id="project_name"></div>
       <div class="full"><label>แผนงาน</label><input id="plan"></div>
     </div>
   </div>
@@ -106,23 +100,22 @@
     <div class="grid">
       <div><label>ชื่อโรงเรียน</label><input id="school"></div>
       <div><label>เบอร์โทร</label><input id="school_phone"></div>
-      <div class="full"><label>ที่อยู่</label><input id="school_address"><div class="hint">ตัดเป็นสองบรรทัดให้เองที่คำว่า "อำเภอ" / "อ."</div></div>
-      <div class="full"><label>ที่ตั้ง (ตำบล อำเภอ จังหวัด)</label><input id="school_location"></div>
+      <div class="full"><label>ที่อยู่</label><input id="school_address"></div>
     </div>
   </div>
 
   <div class="card">
-    <h2>4. เลขที่คำสั่ง / บันทึกข้อความ / ใบสั่ง <span class="pill">กรอกเฉพาะตัวเลข ส่วนปี พ.ศ. ใส่ให้เอง</span></h2>
+    <h2>4. เลขที่คำสั่ง / บันทึกข้อความ / ใบสั่ง <span class="pill">กรอกเฉพาะตัวเลข</span></h2>
     <div class="grid3">
-      <div><label>บันทึก ๑ <small>ขออนุมัติแต่งตั้งผู้จัดทำขอบเขตของงาน</small></label><input id="rec_no_1"></div>
-      <div><label>คำสั่งที่ ๑ <small>แต่งตั้งผู้จัดทำขอบเขตของงาน</small></label><input id="command_no_1"></div>
-      <div><label>บันทึก ๒ <small>ขออนุมัติใช้รายละเอียดคุณลักษณะเฉพาะและราคากลาง</small></label><input id="rec_no_2"></div>
-      <div><label>บันทึก ๓ <small>รายงานขอซื้อ/ขอจ้าง</small></label><input id="rec_no_3"></div>
-      <div><label>คำสั่งที่ ๒ <small>แต่งตั้งผู้ตรวจรับพัสดุ</small></label><input id="command_no_2"></div>
-      <div><label>บันทึก ๔ <small>รายงานผลการพิจารณาและขออนุมัติ</small></label><input id="rec_no_4"></div>
-      <div><label id="orderLbl">เลขที่ใบสั่งซื้อ</label><input id="order_no"><div class="hint">ใช้เป็นรหัสค้นหางานเดิมด้วย</div></div>
-      <div><label>บันทึก ๕ <small>รายงานผลการตรวจรับและเบิกจ่าย</small></label><input id="rec_no_5"></div>
-      <div><label>บันทึก ๖ <small>รายงานผลการตรวจรับและอนุมัติจ่ายเงิน</small></label><input id="rec_no_6"></div>
+      <div><label>บันทึก ๑</label><input id="rec_no_1"></div>
+      <div><label>คำสั่งที่ ๑</label><input id="command_no_1"></div>
+      <div><label>บันทึก ๒</label><input id="rec_no_2"></div>
+      <div><label>บันทึก ๓</label><input id="rec_no_3"></div>
+      <div><label>คำสั่งที่ ๒</label><input id="command_no_2"></div>
+      <div><label>บันทึก ๔</label><input id="rec_no_4"></div>
+      <div><label>เลขที่ใบสั่ง</label><input id="order_no"></div>
+      <div><label>บันทึก ๕</label><input id="rec_no_5"></div>
+      <div><label>บันทึก ๖</label><input id="rec_no_6"></div>
     </div>
   </div>
 
@@ -133,19 +126,18 @@
       <div><label>เจ้าหน้าที่</label><input id="officer"></div>
       <div><label>หัวหน้าเจ้าหน้าที่</label><input id="head_officer"></div>
       <div><label>ผู้อำนวยการ</label><input id="director"></div>
-      <div><label>กรรมการ 1 (ประธาน)</label><input id="com1_name"></div><div><label>ตำแหน่ง</label><input id="com1_position"></div>
+      <div><label>กรรมการ 1</label><input id="com1_name"></div><div><label>ตำแหน่ง</label><input id="com1_position"></div>
       <div><label>กรรมการ 2</label><input id="com2_name"></div><div><label>ตำแหน่ง</label><input id="com2_position"></div>
-      <div><label>กรรมการ 3 (เลขานุการ)</label><input id="com3_name"></div><div><label>ตำแหน่ง</label><input id="com3_position"></div>
+      <div><label>กรรมการ 3</label><input id="com3_name"></div><div><label>ตำแหน่ง</label><input id="com3_position"></div>
     </div>
-    <div style="margin-top:12px"><button type="button" class="btn btn-sec" id="profileSave">💾 บันทึกข้อมูลโรงเรียน/เจ้าหน้าที่/กรรมการ ไว้ใช้ครั้งต่อไป</button></div>
+    <div style="margin-top:12px"><button type="button" class="btn btn-sec" id="profileSave">💾 บันทึกข้อมูลส่วนนี้ไว้ใช้ครั้งต่อไป</button></div>
   </div>
 
   <div class="card">
-    <h2 id="vendorTitle">6. ผู้ขาย</h2>
+    <h2>6. ผู้ขาย/ผู้รับจ้าง</h2>
     <div class="bar">
       <div><label>เลือกร้านที่บันทึกไว้</label><select id="vendorPick"><option value="">— เลือกร้าน —</option></select></div>
       <div class="fit"><button type="button" class="btn btn-sec" id="vendorSave">💾 บันทึกร้านนี้</button></div>
-      <div class="fit"><button type="button" class="btn btn-sec" id="vendorDel">🗑 ลบร้านที่เลือก</button></div>
     </div>
     <div class="grid">
       <div><label>ชื่อร้าน</label><input id="v_name"></div>
@@ -158,11 +150,10 @@
       <div><label>เลขที่บัญชี</label><input id="v_bank_account"></div>
       <div><label>ชื่อบัญชี</label><input id="v_bank_holder"></div>
     </div>
-    <div class="hint">กด "บันทึกร้านนี้" ครั้งเดียว ครั้งต่อไปเลือกชื่อร้านแล้วข้อมูลเติมให้ครบ</div>
   </div>
 
   <div class="card">
-    <h2>7. รายการพัสดุ / รายการจ้าง <span class="pill" id="pagesNote">ตารางแนบ ๑ : ๑ หน้า</span></h2>
+    <h2>7. รายการพัสดุ / รายการจ้าง</h2>
     <div style="overflow-x:auto">
       <table>
         <thead><tr><th class="c" style="width:50px">ที่</th><th>รายการ</th><th class="r" style="width:90px">จำนวน</th><th style="width:100px">หน่วย</th><th class="r" style="width:120px">ราคา/หน่วย</th><th class="r" style="width:130px">รวมเงิน</th><th style="width:60px"></th></tr></thead>
@@ -170,13 +161,12 @@
       </table>
     </div>
     <button type="button" class="btn btn-add" id="addItem">+ เพิ่มรายการ</button>
-    <div class="hint">ตารางแนบ ๑ แสดงหน้าละไม่เกิน ๑๐ รายการ ที่เหลือต่อหน้าถัดไป</div>
     <div class="sum"><div>ตัวอักษร: <b id="totalText">ศูนย์บาทถ้วน</b></div><div>รวมทั้งสิ้น: <b id="totalNum">0</b> บาท</div></div>
   </div>
 
   <div class="card">
     <div class="bar" style="margin-bottom:0">
-      <div class="fit"><button type="button" class="btn btn-sec" id="saveJob">💾 บันทึกงานนี้ (ยังไม่สร้างไฟล์)</button></div>
+      <div class="fit"><button type="button" class="btn btn-sec" id="saveJob">💾 บันทึกงานนี้</button></div>
       <div><button type="button" class="btn btn-go" id="go">🚀 สร้างและดาวน์โหลดไฟล์ Word</button></div>
     </div>
     <div id="msg" class="msg"></div>
@@ -185,7 +175,7 @@
 
 <script>
 // ==========================================
-// 1. ตั้งค่าฐานข้อมูลกลาง (ฝังในโค้ด)
+// 1. ตั้งค่าฐานข้อมูลกลาง
 // ==========================================
 const DB_URL = "https://script.google.com/macros/s/AKfycbxNCLC4Z2dJBM8sj1ffUO4aM_w8n2fCRffp3fb5l5WilK9eJHxWRK-xj2PJ4iSuJQof/exec";
 const DB_KEY = "banthinsamran";
@@ -202,6 +192,12 @@ const $ = id => document.getElementById(id);
 const showMsg = (type, text) => { const el = $('msg'); el.className = 'msg ' + type; el.textContent = text; };
 const hideMsg = () => { $('msg').className = 'msg'; };
 
+// ฟังก์ชันแปลงตัวเลขเป็นตัวอักษร (แบบง่าย)
+function ThaiBahtText(number) {
+    if (number === 0) return "ศูนย์บาทถ้วน";
+    return new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB' }).format(number) + " (กรุณาแก้ไขข้อความเอง)"; 
+}
+
 async function api(action, data = {}) {
     try {
         const res = await fetch(DB_URL, {
@@ -212,6 +208,7 @@ async function api(action, data = {}) {
         if (!json.ok) {
             console.error("API Error:", json.error);
             if(json.code === 'auth') showMsg('err', 'รหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบ PASSCODE ใน Code.gs');
+            else showMsg('err', 'เกิดข้อผิดพลาด: ' + json.error);
         }
         return json;
     } catch (e) {
@@ -255,64 +252,67 @@ function calculateTotals() {
     });
     
     $('totalNum').textContent = total.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-    $('totalText').textContent = (typeof ThaiBahtText !== 'undefined' ? ThaiBahtText(total) : 'ศูนย์บาทถ้วน') + ' ';
-    
-    const pages = Math.ceil(count / 10) || 1;
-    $('pagesNote').textContent = `ตารางแนบ ๑ : ${pages} หน้า`;
+    $('totalText').textContent = ThaiBahtText(total);
 }
 
-// ==========================================
-// 4. โหลดข้อมูลเริ่มต้น (Profile & Vendors)
-// ==========================================
-async function loadInitialData() {
-    // โหลดโปรไฟล์
-    const pRes = await api('get_profile');
-    if (pRes.ok && pRes.data) {
-        const p = pRes.data;
-        if(p.school) $('school').value = p.school;
-        if(p.school_phone) $('school_phone').value = p.school_phone;
-        if(p.school_address) $('school_address').value = p.school_address;
-        if(p.school_location) $('school_location').value = p.school_location;
-        if(p.preparer) $('preparer').value = p.preparer;
-        if(p.officer) $('officer').value = p.officer;
-        if(p.head_officer) $('head_officer').value = p.head_officer;
-        if(p.director) $('director').value = p.director;
-        if(p.com1_name) $('com1_name').value = p.com1_name;
-        if(p.com1_position) $('com1_position').value = p.com1_position;
-        if(p.com2_name) $('com2_name').value = p.com2_name;
-        if(p.com2_position) $('com2_position').value = p.com2_position;
-        if(p.com3_name) $('com3_name').value = p.com3_name;
-        if(p.com3_position) $('com3_position').value = p.com3_position;
-    }
-    
-    // โหลดร้านค้า
-    const vRes = await api('list_vendors');
-    if (vRes.ok && vRes.data) {
-        vendorsList = vRes.data;
-        const sel = $('vendorPick');
-        sel.innerHTML = '<option value="">— เลือกร้าน —</option>';
-        vendorsList.forEach(v => {
-            sel.innerHTML += `<option value="${v.name}">${v.name}</option>`;
+function collectData() {
+    const docData = {
+        actions: $('actions').value,
+        fiscal_year: $('fiscal_year').value,
+        doc_date_thai: $('doc_date').value,
+        project_name: $('project_name').value,
+        plan: $('plan').value,
+        school: $('school').value,
+        rec_no_1: $('rec_no_1').value, rec_no_2: $('rec_no_2').value, rec_no_3: $('rec_no_3').value,
+        rec_no_4: $('rec_no_4').value, rec_no_5: $('rec_no_5').value, rec_no_6: $('rec_no_6').value,
+        command_no_1: $('command_no_1').value, command_no_2: $('command_no_2').value,
+        order_no: $('order_no').value,
+        preparer_name: $('preparer').value,
+        officer_name: $('officer').value,
+        head_officer_name: $('head_officer').value,
+        director_name: $('director').value,
+        committees: [
+            { name: $('com1_name').value, position: $('com1_position').value },
+            { name: $('com2_name').value, position: $('com2_position').value },
+            { name: $('com3_name').value, position: $('com3_position').value }
+        ],
+        vendor: {
+            name: $('v_name').value, signatory: $('v_signatory').value, address: $('v_address').value
+        },
+        items: [],
+        total: $('totalNum').textContent,
+        total_text: $('totalText').textContent
+    };
+
+    document.querySelectorAll('#itemsBody tr').forEach((tr, i) => {
+        docData.items.push({
+            no: i + 1,
+            name: tr.querySelector('.i-name').value,
+            qty: tr.querySelector('.i-qty').value,
+            unit: tr.querySelector('.i-unit').value,
+            price: tr.querySelector('.i-price').value,
+            total: parseFloat(tr.querySelector('.i-price').value) * parseFloat(tr.querySelector('.i-qty').value)
         });
-    }
+    });
+
+    return docData;
 }
 
 // ==========================================
-// 5. การบันทึกข้อมูล
+// 4. โหลดข้อมูลและผูกปุ่มต่าง ๆ
 // ==========================================
+$('addItem').onclick = () => addItemRow();
+
 $('profileSave').onclick = async () => {
     const profile = {
-        school: $('school').value, school_phone: $('school_phone').value,
-        school_address: $('school_address').value, school_location: $('school_location').value,
-        preparer: $('preparer').value, officer: $('officer').value, head_officer: $('head_officer').value,
-        director: $('director').value,
+        school: $('school').value, school_phone: $('school_phone').value, school_address: $('school_address').value,
+        preparer: $('preparer').value, officer: $('officer').value, head_officer: $('head_officer').value, director: $('director').value,
         com1_name: $('com1_name').value, com1_position: $('com1_position').value,
         com2_name: $('com2_name').value, com2_position: $('com2_position').value,
         com3_name: $('com3_name').value, com3_position: $('com3_position').value
     };
     const res = await api('save_profile', { profile });
-    if(res.ok) showMsg('ok', 'บันทึกข้อมูลโรงเรียน/เจ้าหน้าที่ เรียบร้อยแล้ว');
-    else showMsg('err', 'บันทึกไม่สำเร็จ: ' + res.error);
+    if(res.ok) showMsg('ok', 'บันทึกข้อมูลโรงเรียน เรียบร้อยแล้ว');
 };
 
 $('vendorSave').onclick = async () => {
@@ -324,7 +324,6 @@ $('vendorSave').onclick = async () => {
     if(!vendor.name) return showMsg('err', 'กรุณากรอกชื่อร้าน');
     const res = await api('save_vendor', { vendor });
     if(res.ok) { showMsg('ok', 'บันทึกร้านค้าแล้ว'); loadInitialData(); }
-    else showMsg('err', 'บันทึกไม่สำเร็จ: ' + res.error);
 };
 
 $('vendorPick').onchange = (e) => {
@@ -336,9 +335,23 @@ $('vendorPick').onchange = (e) => {
     }
 };
 
-// ==========================================
-// 6. สร้างและดาวน์โหลดไฟล์ Word
-// ==========================================
+$('saveJob').onclick = async () => {
+    const docData = collectData();
+    if(!docData.order_no && !docData.project_name) return showMsg('err', 'กรุณากรอกเลขที่ใบสั่ง หรือชื่อโครงการก่อนบันทึก');
+    
+    $('saveJob').disabled = true;
+    $('saveJob').textContent = '⏳ กำลังบันทึก...';
+    
+    const res = await api('save_doc', { doc: docData });
+    if(res.ok) {
+        showMsg('ok', 'บันทึกงานนี้ลงฐานข้อมูลกลางเรียบร้อยแล้ว!');
+        currentDocId = res.data.id;
+    }
+    
+    $('saveJob').disabled = false;
+    $('saveJob').textContent = '💾 บันทึกงานนี้';
+};
+
 $('templateFile').onchange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -346,7 +359,6 @@ $('templateFile').onchange = (e) => {
     reader.onload = (ev) => {
         templateFileBuffer = ev.target.result;
         $('fileStatus').textContent = "โหลดไฟล์แล้ว: " + file.name;
-        $('fileStatus').style.color = "#166534";
     };
     reader.readAsArrayBuffer(file);
 };
@@ -359,86 +371,66 @@ $('go').onclick = async () => {
     hideMsg();
 
     try {
-        // รวบรวมข้อมูลจากหน้าจอ
-        const docData = {
-            actions: $('actions').value,
-            fiscal_year: $('fiscal_year').value,
-            doc_date_thai: $('doc_date').value, // ในระบบจริงควรแปลงเป็น พ.ศ. ภาษาไทย
-            project_name: $('project_name').value,
-            plan: $('plan').value,
-            school: $('school').value,
-            rec_no_1: $('rec_no_1').value, rec_no_2: $('rec_no_2').value, rec_no_3: $('rec_no_3').value,
-            rec_no_4: $('rec_no_4').value, rec_no_5: $('rec_no_5').value, rec_no_6: $('rec_no_6').value,
-            command_no_1: $('command_no_1').value, command_no_2: $('command_no_2').value,
-            order_no: $('order_no').value,
-            preparer_name: $('preparer').value,
-            officer_name: $('officer').value,
-            head_officer_name: $('head_officer').value,
-            director_name: $('director').value,
-            committees: [
-                { name: $('com1_name').value, position: $('com1_position').value },
-                { name: $('com2_name').value, position: $('com2_position').value },
-                { name: $('com3_name').value, position: $('com3_position').value }
-            ],
-            vendor: {
-                name: $('v_name').value, signatory: $('v_signatory').value, address: $('v_address').value
-            },
-            items: [],
-            total: $('totalNum').textContent,
-            total_text: $('totalText').textContent
-        };
+        const docData = collectData();
 
-        // ดึงรายการพัสดุ
-        document.querySelectorAll('#itemsBody tr').forEach((tr, i) => {
-            docData.items.push({
-                no: i + 1,
-                name: tr.querySelector('.i-name').value,
-                qty: tr.querySelector('.i-qty').value,
-                unit: tr.querySelector('.i-unit').value,
-                price: tr.querySelector('.i-price').value,
-                total: parseFloat(tr.querySelector('.i-price').value) * parseFloat(tr.querySelector('.i-qty').value)
-            });
-        });
+        // ตรวจสอบไลบรารี
+        if(typeof window.PizZip === 'undefined' && typeof PizZip === 'undefined') {
+            throw new Error("ไม่พบไลบรารี PizZip กรุณารอสักครู่แล้วลองใหม่");
+        }
+        const PizZipClass = window.PizZip || PizZip;
+        const DocxtemplaterClass = window.docxtemplater || docxtemplater;
 
-        // สร้างไฟล์ด้วย PizZip และ Docxtemplater
-        const zip = new PizZip(templateFileBuffer);
-        const doc = new window.docxtemplater(zip, {
-            paragraphLoop: true,
-            linebreaks: true,
-        });
-
-        // ใส่ข้อมูลลงใน template
+        const zip = new PizZipClass(templateFileBuffer);
+        const doc = new DocxtemplaterClass(zip, { paragraphLoop: true, linebreaks: true });
         doc.render(docData);
 
-        // ดาวน์โหลด
         const out = doc.getZip().generate({
             type: "blob",
             mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         });
         
-        saveAs(out, `เอกสารจัดซื้อจัดจ้าง_${docData.order_no || docData.project_name}.docx`);
+        saveAs(out, `เอกสาร_${docData.project_name || 'จัดซื้อ'}.docx`);
         showMsg('ok', 'สร้างไฟล์ Word สำเร็จ!');
         
     } catch (error) {
         console.error(error);
-        showMsg('err', 'เกิดข้อผิดพลาดในการสร้างไฟล์: ' + error.message);
+        showMsg('err', 'เกิดข้อผิดพลาด: ' + error.message);
     } finally {
         $('go').disabled = false;
         $('go').textContent = '🚀 สร้างและดาวน์โหลดไฟล์ Word';
     }
 };
 
-// เริ่มต้นการทำงาน
+// โหลดข้อมูลเริ่มต้น
 window.onload = () => {
-    // ตั้งค่าวันที่เริ่มต้นเป็นวันนี้
-    const today = new Date().toISOString().split('T')[0];
-    $('doc_date').value = today;
-    
-    // เพิ่มแถวรายการเริ่มต้น 1 แถว
+    $('doc_date').value = new Date().toISOString().split('T')[0];
     addItemRow();
     
-    // โหลดข้อมูลจากฐานข้อมูล
-    loadInitialData();
+    // ดึงโปรไฟล์และร้านค้า
+    (async () => {
+        const pRes = await api('get_profile');
+        if (pRes.ok && pRes.data) {
+            const p = pRes.data;
+            if(p.school) $('school').value = p.school;
+            if(p.school_phone) $('school_phone').value = p.school_phone;
+            if(p.school_address) $('school_address').value = p.school_address;
+            if(p.preparer) $('preparer').value = p.preparer;
+            if(p.officer) $('officer').value = p.officer;
+            if(p.head_officer) $('head_officer').value = p.head_officer;
+            if(p.director) $('director').value = p.director;
+            if(p.com1_name) $('com1_name').value = p.com1_name; if(p.com1_position) $('com1_position').value = p.com1_position;
+            if(p.com2_name) $('com2_name').value = p.com2_name; if(p.com2_position) $('com2_position').value = p.com2_position;
+            if(p.com3_name) $('com3_name').value = p.com3_name; if(p.com3_position) $('com3_position').value = p.com3_position;
+        }
+        
+        const vRes = await api('list_vendors');
+        if (vRes.ok && vRes.data) {
+            vendorsList = vRes.data;
+            const sel = $('vendorPick');
+            sel.innerHTML = '<option value="">— เลือกร้าน —</option>';
+            vendorsList.forEach(v => sel.innerHTML += `<option value="${v.name}">${v.name}</option>`);
+        }
+    })();
 };
 </script>
 </body>
