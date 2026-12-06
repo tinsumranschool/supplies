@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>สร้างเอกสารจัดซื้อจัดจ้าง</title>
+<title>ระบบพัสดุโรงเรียน</title>
 <style>
   :root { --primary:#1e3a8a; --accent:#2563eb; --bg:#f1f5f9; --card:#fff; --border:#cbd5e1; --text:#1e293b; --muted:#64748b; }
   * { box-sizing:border-box; }
@@ -28,6 +28,8 @@
   .card h2 { margin:0 0 14px; font-size:16px; color:var(--primary); border-bottom:2px solid #f1f5f9; padding-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px 16px; }
   .grid3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px 14px; }
+  .grid6 { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px 12px; }
+  @media (max-width:640px) { .grid6 { grid-template-columns:repeat(3,minmax(0,1fr)); } }
   .full { grid-column:1/-1; }
   label { display:block; font-weight:600; font-size:13.5px; margin-bottom:3px; color:#334155; }
   label small { font-weight:400; color:var(--muted); }
@@ -107,7 +109,7 @@
     <div class="head-left">
       <button type="button" id="schoolLogoBtn" class="school-logo" title="คลิกเพื่อดูหรือเปลี่ยนตราโรงเรียน">🏫</button>
       <div>
-        <h1>สร้างเอกสารจัดซื้อจัดจ้าง</h1>
+        <h1>ระบบพัสดุโรงเรียน</h1>
         <div class="head-chips">
           <span id="dbChip" class="chip ok">🟢 ฐานข้อมูลพร้อม</span>
           <span id="tplChip" class="chip warn">⚠️ ยังไม่มีแม่แบบ</span>
@@ -136,6 +138,16 @@
       <div><label>ประเภท</label>
         <select id="actions"><option value="buy">ซื้อ (จัดซื้อ / ผู้ขาย / ใบสั่งซื้อ)</option><option value="hire">จ้าง (จัดจ้าง / ผู้รับจ้าง / ใบสั่งจ้าง)</option></select>
       </div>
+      <div><label>วิธีการจัดซื้อ / จัดจ้าง <small>(ตามระเบียบพัสดุ)</small></label>
+        <select id="procurement_method">
+          <option value="วิธีเฉพาะเจาะจง">วิธีเฉพาะเจาะจง</option>
+          <option value="วิธีคัดเลือก">วิธีคัดเลือก</option>
+          <option value="วิธีประกาศเชิญชวนทั่วไป">วิธีประกาศเชิญชวนทั่วไป</option>
+          <option value="วิธีตลาดอิเล็กทรอนิกส์ (e-market)">วิธีตลาดอิเล็กทรอนิกส์ (e-market)</option>
+          <option value="วิธีประกวดราคาอิเล็กทรอนิกส์ (e-bidding)">วิธีประกวดราคาอิเล็กทรอนิกส์ (e-bidding)</option>
+          <option value="วิธีสอบราคา">วิธีสอบราคา</option>
+        </select>
+      </div>
       <div><label>ปีงบประมาณ (พ.ศ.)</label><input id="fiscal_year" inputmode="numeric" placeholder="เช่น 2569"></div>
       <div><label>สถานะเอกสาร</label>
         <select id="doc_status">
@@ -162,7 +174,7 @@
       <label style="margin:0;">บันทึกข้อความ (1-6)</label>
       <button type="button" class="btn btn-sec" id="autoRecNo" style="font-size:13px; padding:5px 10px;">🔄 รันเลขบันทึก 1-6 อัตโนมัติ</button>
     </div>
-    <div class="grid3" style="margin-bottom: 16px;">
+    <div class="grid6" style="margin-bottom: 16px;">
       <div><label>บันทึก 1</label><input id="rec_no_1" class="dup-check"></div>
       <div><label>บันทึก 2</label><input id="rec_no_2" class="dup-check"></div>
       <div><label>บันทึก 3</label><input id="rec_no_3" class="dup-check"></div>
@@ -460,6 +472,7 @@
           <div><label>กรรมการ 1</label><input id="com1_name"></div><div><label>ตำแหน่ง</label><input id="com1_position"></div>
           <div><label>กรรมการ 2</label><input id="com2_name"></div><div><label>ตำแหน่ง</label><input id="com2_position"></div>
           <div><label>กรรมการ 3</label><input id="com3_name"></div><div><label>ตำแหน่ง</label><input id="com3_position"></div>
+          <div><label>เจ้าหน้าที่ผู้จัดทำร่าง TOR</label><input id="tor_drafter"></div><div><label>ตำแหน่ง (ผู้จัดทำร่าง TOR)</label><input id="tor_drafter_position" placeholder="เช่น คศ.2"></div>
         </div>
         <div style="margin-top:14px"><button type="button" class="btn btn-sec" id="profileSave">💾 บันทึกข้อมูลโรงเรียนและเจ้าหน้าที่</button></div>
       </div>
@@ -786,6 +799,7 @@ function collectData(forTemplate = false) {
     const docData = {
         _id: currentDocId,
         actions: $('actions').value,
+        procurement_method: $('procurement_method').value,
         fiscal_year: $('fiscal_year').value,
         status: $('doc_status').value,
         egp_no: $('egp_no').value.trim(),
@@ -838,6 +852,8 @@ function collectData(forTemplate = false) {
     setOpt('officer_name', $('officer').value);
     setOpt('head_officer_name', $('head_officer').value);
     setOpt('director_name', $('director').value);
+    setOpt('tor_drafter_name', $('tor_drafter').value);
+    setOpt('tor_drafter_position', $('tor_drafter_position').value);
 
     const fmtMoney = n => n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     document.querySelectorAll('#itemsBody tr').forEach((tr, i) => {
@@ -1304,6 +1320,7 @@ window.openDoc = async (id, asClone = false) => {
         $('editingBadge').style.display = asClone ? 'none' : 'inline-block';
         
         $('actions').value = d.actions || 'buy';
+        $('procurement_method').value = d.procurement_method || 'วิธีเฉพาะเจาะจง';
         $('fiscal_year').value = thaiToArabic(d.fiscal_year || '');
         $('doc_status').value = asClone ? 'กำลังดำเนินการ' : (d.status || 'กำลังดำเนินการ');
         $('egp_no').value = asClone ? '' : (d.egp_no || '');
@@ -1331,6 +1348,8 @@ window.openDoc = async (id, asClone = false) => {
         if (d.officer_name) $('officer').value = d.officer_name;
         if (d.head_officer_name) $('head_officer').value = d.head_officer_name;
         if (d.director_name) $('director').value = d.director_name;
+        if (d.tor_drafter_name) $('tor_drafter').value = d.tor_drafter_name;
+        if (d.tor_drafter_position) $('tor_drafter_position').value = d.tor_drafter_position;
 
         if (d.committees && d.committees.length >= 3) {
             if (d.committees[0].name) $('com1_name').value = d.committees[0].name;
@@ -1419,7 +1438,7 @@ $('saveJob').onclick = async () => {
                     $('saveJob').textContent = '⏳ กำลังอัปโหลดไฟล์ Word...';
                     const tplData = collectData(true);
                     const out = renderDocxtpl(templateFileBuffer, tplData);
-                    const fname = `เอกสาร_${tplData.order_no || tplData.project_name || 'จัดซื้อจัดจ้าง'}.docx`;
+                    const fname = buildDocxFilename(tplData);
                     await uploadDocxToDrive(out, fname);
                     msg += ' และเก็บไฟล์ Word ลง Google Drive แล้ว';
                 } catch (driveErr) {
@@ -1734,9 +1753,9 @@ function makeRightAlignedNoteP(doc, text) {
     const r = doc.createElementNS(W, 'w:r');
     const rPr = doc.createElementNS(W, 'w:rPr');
     const rFonts = doc.createElementNS(W, 'w:rFonts');
-    rFonts.setAttributeNS(W, 'w:ascii', 'TH Sarabun New');
-    rFonts.setAttributeNS(W, 'w:hAnsi', 'TH Sarabun New');
-    rFonts.setAttributeNS(W, 'w:cs', 'TH Sarabun New');
+    rFonts.setAttributeNS(W, 'w:ascii', 'TH SarabunIT๙');
+    rFonts.setAttributeNS(W, 'w:hAnsi', 'TH SarabunIT๙');
+    rFonts.setAttributeNS(W, 'w:cs', 'TH SarabunIT๙');
     const sz = doc.createElementNS(W, 'w:sz'); sz.setAttributeNS(W, 'w:val', '32');
     const szCs = doc.createElementNS(W, 'w:szCs'); szCs.setAttributeNS(W, 'w:val', '32');
     rPr.appendChild(rFonts); rPr.appendChild(sz); rPr.appendChild(szCs);
@@ -1942,7 +1961,7 @@ function createFooterPart(zip, filename, text) {
     <w:pPr><w:jc w:val="right"/></w:pPr>
     <w:r>
       <w:rPr>
-        <w:rFonts w:ascii="TH Sarabun New" w:hAnsi="TH Sarabun New" w:cs="TH Sarabun New"/>
+        <w:rFonts w:ascii="TH SarabunIT๙" w:hAnsi="TH SarabunIT๙" w:cs="TH SarabunIT๙"/>
         <w:color w:val="595959"/>
         <w:sz w:val="28"/><w:szCs w:val="28"/>
       </w:rPr>
@@ -2363,7 +2382,6 @@ function renderPhotoPages(zip, xmlDoc, body, context) {
     let docPrSeq = 500;
     const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
     pages.forEach((pair, pageIdx) => {
-        if (pageIdx > 0) insertBeforeAnchor(makePageBreakP(xmlDoc));
         headerNodes.forEach(h => insertBeforeAnchor(h.cloneNode(true)));
         insertBeforeAnchor(xmlDoc.createElementNS(W_NS, 'w:p'));
 
@@ -2405,10 +2423,16 @@ function renderPhotoPages(zip, xmlDoc, body, context) {
         sigNodes.forEach(s => insertBeforeAnchor(s.cloneNode(true)));
 
         if (pageIdx < pages.length - 1) {
-            const nextNote = `รูปภาพแนบ ${pageIdx + 2} ${context.plan || ''} ${context.project_name || ''}.../`;
-            insertBeforeAnchor(makeRightAlignedNoteP(xmlDoc, nextNote.replace(/\s+/g, ' ').trim()));
+            const nextNote = `รูปภาพแนบ ${pageIdx + 2} ${context.plan || ''} ${context.project_name || ''}.../`.replace(/\s+/g, ' ').trim();
+            const fRelId = createFooterPart(zip, `footer_photo_${pageIdx + 1}.xml`, nextNote);
+            insertBeforeAnchor(makeSectionBreakWithFooterP(xmlDoc, sectPrNode, fRelId));
         }
     });
+
+    // ล้างข้อความ "รูปภาพประกอบ.../" ออกจากท้ายกระดาษของหน้าสุดท้าย (ถ้ามีในแม่แบบ)
+    if (zip.file('word/footer19.xml')) {
+        zip.file('word/footer19.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="right"/></w:pPr></w:p></w:ftr>');
+    }
 }
 
 function renderDocxtpl(arrayBuffer, context) {
@@ -2448,6 +2472,21 @@ function renderDocxtpl(arrayBuffer, context) {
     });
 
     return zip.generate({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+
+function buildDocxFilename(d) {
+    const order = thaiToArabic((d.order_no || d.order_no_1 || '').trim());
+    const fy = thaiToArabic((d.fiscal_year || '').trim());
+    const prefix = [order, fy].filter(Boolean).join('-');
+    let act = (d.project_name || '').trim();
+    const m = act.match(/(?:^|\s)(กิจกรรม.*)$/);
+    if (m) {
+        act = m[1].trim();
+    } else {
+        act = act.replace(/^โครงการ\S*\s*/, '').trim() || act;
+    }
+    const raw = [prefix, act].filter(Boolean).join(' ') || 'เอกสารจัดซื้อจัดจ้าง';
+    return raw.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.docx';
 }
 
 // ==========================================
@@ -2574,7 +2613,7 @@ $('go').onclick = async () => {
         }
         const docData = collectData(true);
         const out = renderDocxtpl(templateFileBuffer, docData);
-        const fname = `เอกสาร_${docData.order_no || docData.project_name || 'จัดซื้อจัดจ้าง'}.docx`;
+        const fname = buildDocxFilename(docData);
         saveAs(out, fname);
         $('go').textContent = '⏳ กำลังเก็บไฟล์ลง Drive...';
         try {
@@ -2753,6 +2792,7 @@ const saveProfileFn = async () => {
     const profile = {
         school: $('school').value, school_phone: $('school_phone').value, school_address: $('school_address').value,
         preparer: $('preparer').value, officer: $('officer').value, head_officer: $('head_officer').value, director: $('director').value,
+        tor_drafter: $('tor_drafter').value, tor_drafter_position: $('tor_drafter_position').value,
         com1_name: $('com1_name').value, com1_position: $('com1_position').value,
         com2_name: $('com2_name').value, com2_position: $('com2_position').value,
         com3_name: $('com3_name').value, com3_position: $('com3_position').value
@@ -2853,6 +2893,8 @@ window.onload = () => {
             if(p.school_address) $('school_address').value = p.school_address; if(p.preparer) $('preparer').value = p.preparer;
             if(p.officer) $('officer').value = p.officer; if(p.head_officer) $('head_officer').value = p.head_officer;
             if(p.director) $('director').value = p.director;
+            if(p.tor_drafter) $('tor_drafter').value = p.tor_drafter;
+            if(p.tor_drafter_position) $('tor_drafter_position').value = p.tor_drafter_position;
             if(p.com1_name) $('com1_name').value = p.com1_name; if(p.com1_position) $('com1_position').value = p.com1_position;
             if(p.com2_name) $('com2_name').value = p.com2_name; if(p.com2_position) $('com2_position').value = p.com2_position;
             if(p.com3_name) $('com3_name').value = p.com3_name; if(p.com3_position) $('com3_position').value = p.com3_position;
